@@ -1,0 +1,19 @@
+{
+  "mode": "hybrid",
+  "default_mode": "A",
+  "allow_terminal": false,
+  "allow_system_settings": false,
+  "log_level": "INFO",
+  "memory_db": "memory/db.sqlite",
+  "self_modify": {
+    "enabled": true,
+    "allow_protected": false,
+    "require_restart_after_patch": true,
+    "protected_paths": [
+      "permissions/allow_gate.py",
+      "permissions/risk_engine.py",
+      "main.py"
+    ],
+    "allowed_extensions": [".py", ".json", ".md", ".txt", ".bat"]
+  }
+}

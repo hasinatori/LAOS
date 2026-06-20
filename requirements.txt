@@ -1,0 +1,7 @@
+pyautogui
+pywinauto
+psutil
+pytesseract
+mss
+opencv-python
+requests
