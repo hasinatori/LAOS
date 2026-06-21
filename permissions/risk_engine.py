@@ -22,6 +22,8 @@ class RiskEngine:
                 if path.lstrip("./") in self.protected_paths:
                     return 5
                 return 5
+            if op == "preview":
+                return 1
             if op == "rollback":
                 return 4
             return 1

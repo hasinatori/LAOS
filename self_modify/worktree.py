@@ -31,6 +31,11 @@ class WorktreeGuard:
 
     def is_protected(self, rel_path: str) -> bool:
         normalized = self._norm(str(rel_path))
+        if Path(normalized).is_absolute():
+            try:
+                normalized = str(Path(normalized).resolve().relative_to(self.root)).replace("\\", "/")
+            except ValueError:
+                return False
         return normalized in self.protected
 
     def assert_editable(self, path: Path, force_protected: bool = False) -> None:

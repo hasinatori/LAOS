@@ -22,6 +22,16 @@ def main() -> None:
     print(BANNER)
     agent = CoreAgent()
 
+    if "--gui" in sys.argv or "-g" in sys.argv:
+        try:
+            from ui.chat_window import launch as launch_chat_window
+        except Exception as exc:
+            print(f"Unable to start GUI: {exc}")
+            agent.shutdown()
+            return
+        launch_chat_window(agent)
+        return
+
     try:
         while True:
             try:

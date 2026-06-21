@@ -2,6 +2,7 @@ pyautogui
 pywinauto
 psutil
 pytesseract
+pillow
 mss
 opencv-python
 requests

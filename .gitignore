@@ -1,0 +1,24 @@
+# Python cache and environment
+__pycache__/
+*.py[cod]
+*$py.class
+
+# LaOS runtime artifacts
+.laos/
+memory/db.sqlite
+
+# Temporary and test artifacts
+*.log
+*.tmp
+tmp_*.txt
+temp_*.txt
+notes.txt
+
+# Editor files
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# OS files
+.DS_Store

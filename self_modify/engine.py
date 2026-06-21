@@ -1,3 +1,4 @@
+import difflib
 from pathlib import Path
 
 from self_modify.backup import BackupStore
@@ -27,6 +28,7 @@ class SelfModifyEngine:
             "list": self._list,
             "read": self._read,
             "patch": self._patch,
+            "preview": self._preview,
             "validate": self._validate,
             "backups": self._backups,
             "rollback": self._rollback,
@@ -92,8 +94,68 @@ class SelfModifyEngine:
             "backup_id": backup_id,
         }
 
+    def _preview(self, data: dict) -> dict:
+        path = self.guard.resolve(data["path"])
+        if not path.is_file():
+            return {"ok": False, "error": f"Not a file: {path}"}
+
+        find = data.get("find", "")
+        replace = data.get("replace", "")
+        if not find:
+            return {"ok": False, "error": "Preview requires 'find' text"}
+
+        original = path.read_text(encoding="utf-8")
+        count = original.count(find)
+        if count == 0:
+            return {"ok": False, "error": "Find text not found in file"}
+        if count > 1:
+            return {"ok": False, "error": f"Find text matches {count} times – preview refused (must be unique)"}
+
+        updated = original.replace(find, replace, 1)
+        check = self.validator.validate(path, updated)
+        if not check.get("ok"):
+            return check
+
+        return {
+            "ok": True,
+            "result": self._diff(path, original, updated),
+            "display": True,
+        }
+
+    def _diff(self, path: Path, original: str, updated: str) -> str:
+        old_lines = original.splitlines(keepends=True)
+        new_lines = updated.splitlines(keepends=True)
+        diff_lines = list(
+            difflib.unified_diff(
+                old_lines,
+                new_lines,
+                fromfile=str(path),
+                tofile=f"{path} (preview)",
+                lineterm="",
+            )
+        )
+        if not diff_lines:
+            return "(no changes detected)"
+        return "\n".join(diff_lines)
+
     def _validate(self, data: dict) -> dict:
-        path = self.guard.resolve(data.get("path", "core/agent.py"))
+        requested = data.get("path", "").strip()
+        if not requested:
+            checked = []
+            invalid_errors = []
+            for file_path in self.root.rglob("*.py"):
+                if any(part in WorktreeGuard.SKIP_DIRS for part in file_path.relative_to(self.root).parts):
+                    continue
+                checked.append(file_path)
+                result = self.validator.validate(file_path)
+                if not result.get("ok"):
+                    invalid_errors.append(result.get("error", "Invalid syntax"))
+
+            if invalid_errors:
+                return {"ok": False, "error": "\n".join(invalid_errors)}
+            return {"ok": True, "result": f"Validated {len(checked)} Python files", "display": True}
+
+        path = self.guard.resolve(requested)
         if not path.exists():
             return {"ok": False, "error": f"Not found: {path}"}
         return self.validator.validate(path)
@@ -125,17 +187,40 @@ class SelfModifyEngine:
         }
 
     @staticmethod
-    def parse_patch_payload(text: str) -> dict | None:
-        """Parse: self patch <path> |||find|||replace|||"""
+    def parse_patch_payload(text: str, preview: bool = False) -> dict | None:
+        """Parse: self patch <path> |||find|||replace||| or self preview <path> |||find|||replace|||"""
         if SelfModifyEngine.PATCH_DELIMITER not in text:
             return None
         prefix, rest = text.split(SelfModifyEngine.PATCH_DELIMITER, 1)
         prefix = prefix.strip()
-        if not prefix.lower().startswith("self patch "):
+        if prefix.lower().startswith("self patch "):
+            path = prefix[len("self patch ") :].strip()
+        elif prefix.lower().startswith("self preview "):
+            preview = True
+            path = prefix[len("self preview ") :].strip()
+        elif prefix.lower().startswith("self propose "):
+            preview = True
+            path = prefix[len("self propose ") :].strip()
+        else:
             return None
-        path = prefix[len("self patch ") :].strip()
-        parts = rest.split(SelfModifyEngine.PATCH_DELIMITER)
-        if len(parts) < 2:
+
+        if SelfModifyEngine.PATCH_DELIMITER not in rest:
             return None
-        find, replace = parts[0], SelfModifyEngine.PATCH_DELIMITER.join(parts[1:]).rstrip(SelfModifyEngine.PATCH_DELIMITER)
-        return {"path": path, "find": find, "replace": replace}
+
+        find, replace = rest.split(SelfModifyEngine.PATCH_DELIMITER, 1)
+        replace = replace.rstrip()
+        if replace.endswith(SelfModifyEngine.PATCH_DELIMITER):
+            replace = replace[: -len(SelfModifyEngine.PATCH_DELIMITER)].rstrip()
+        if replace.endswith("--preview"):
+            replace = replace[: -len("--preview")].rstrip()
+            preview = True
+
+        if not find:
+            return None
+
+        return {
+            "path": path,
+            "find": find,
+            "replace": replace,
+            "preview": preview,
+        }

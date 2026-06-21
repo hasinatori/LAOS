@@ -1,4 +1,6 @@
 import os
+import platform
+import shutil
 import subprocess
 import webbrowser
 
@@ -21,13 +23,26 @@ class ProcessManager:
         if not target:
             return {"ok": False, "error": "No target specified"}
 
+        system = platform.system()
         try:
-            if os.path.isfile(target):
+            if system == "Windows":
                 proc = subprocess.Popen(["cmd", "/c", "start", "", target], shell=False)
+            elif system == "Darwin":
+                proc = subprocess.Popen(["open", target], shell=False)
             else:
-                proc = subprocess.Popen(["cmd", "/c", "start", "", target], shell=False)
+                opener = shutil.which("xdg-open")
+                if os.path.exists(target):
+                    if opener:
+                        proc = subprocess.Popen([opener, target], shell=False)
+                    else:
+                        proc = subprocess.Popen([target], shell=False)
+                else:
+                    proc = subprocess.Popen(target, shell=True)
+
             log(f"Started process for: {target}", "INFO")
             return {"ok": True, "result": f"Started: {target}", "pid": proc.pid}
+        except FileNotFoundError:
+            return {"ok": False, "error": f"Unable to start target: {target}"}
         except Exception as exc:
             return {"ok": False, "error": str(exc)}
 

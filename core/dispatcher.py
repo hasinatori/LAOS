@@ -25,6 +25,41 @@ class Dispatcher:
             return self.terminal.run(action)
         if action_type == "windows":
             return self.windows.run(action)
+        if action_type == "vision":
+            agent = self.agents.get("vision")
+            if agent:
+                return agent.run(action)
+            return {"ok": False, "error": "Vision agent not available"}
+        if action_type == "web":
+            agent = self.agents.get("web")
+            if agent:
+                return agent.run(action)
+            return {"ok": False, "error": "Web agent not available"}
+        if action_type == "executor":
+            agent = self.agents.get("executor")
+            if agent:
+                return agent.run(action)
+            return {"ok": False, "error": "Executor agent not available"}
+        if action_type == "planner":
+            agent = self.agents.get("planner")
+            if agent:
+                return agent.run(action)
+            return {"ok": False, "error": "Planner agent not available"}
+        if action_type == "overlay":
+            agent = self.agents.get("overlay")
+            if agent:
+                return agent.run(action)
+            return {"ok": False, "error": "Overlay agent not available"}
+        if action_type == "background":
+            agent = self.agents.get("background")
+            if agent:
+                return agent.run(action)
+            return {"ok": False, "error": "Background agent not available"}
+        if action_type == "voice":
+            agent = self.agents.get("voice")
+            if agent:
+                return agent.run(action)
+            return {"ok": False, "error": "Voice agent not available"}
         if action_type == "memory":
             return self._handle_memory(action)
         if action_type == "meta":

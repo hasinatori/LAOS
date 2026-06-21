@@ -31,5 +31,6 @@ class BackupStore:
         source = self.backup_dir / backup_id
         if not source.is_file():
             raise FileNotFoundError(f"Backup not found: {backup_id}")
+        target.parent.mkdir(parents=True, exist_ok=True)
         shutil.copy2(source, target)
         log(f"Restored {target} from {backup_id}", "INFO")
